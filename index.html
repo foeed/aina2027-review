@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Review and revision of the AINA-2027 paper on LLM-guided GNE seeking for intent-driven resource allocation in private 6G networks.">
+<title>AINA-2027 Paper Review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one reading column (max 980px) with a sticky section index; tables and equations scroll inside their own boxes. */
+:root {
+  --bg: #f5f7f9;
+  --surface: #ffffff;
+  --fg: #16202a;
+  --muted: #566573;
+  --line: #d8dfe6;
+  --accent: #0b6e8a;
+  --accent-soft: #e2f1f5;
+  --bad: #b42318;  --bad-soft: #fde8e6;
+  --warn: #a15c00; --warn-soft: #fdf1dc;
+  --good: #1b7a43; --good-soft: #e3f4ea;
+  --code-bg: #eef2f5;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f151b; --surface: #16202a; --fg: #e4eaf0; --muted: #9aa8b5; --line: #2a3744;
+    --accent: #5cc3dd; --accent-soft: #123441;
+    --bad: #ff8a7a; --bad-soft: #3a1714; --warn: #f0b35a; --warn-soft: #3a2a10; --good: #6fd49a; --good-soft: #10301f;
+    --code-bg: #1c2833; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f151b; --surface: #16202a; --fg: #e4eaf0; --muted: #9aa8b5; --line: #2a3744;
+  --accent: #5cc3dd; --accent-soft: #123441;
+  --bad: #ff8a7a; --bad-soft: #3a1714; --warn: #f0b35a; --warn-soft: #3a2a10; --good: #6fd49a; --good-soft: #10301f;
+  --code-bg: #1c2833; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--f-body); font-size: 15.5px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 980px; margin: 0 auto; padding-block: 28px 64px; display: grid; gap: 40px; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.4rem); font-weight: 700; }
+h2 { font-size: 1.45rem; font-weight: 600; }
+h3 { font-size: 1.08rem; font-weight: 600; }
+p { margin: 0; max-width: 70ch; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code, .mono { font-family: var(--f-mono); font-size: 0.92em; }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+.eyebrow { font-family: var(--f-mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+section { display: grid; gap: 16px; scroll-margin-top: 64px; }
+.stack { display: grid; gap: 10px; }
+ul, ol { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 75ch; }
+.muted { color: var(--muted); }
+
+/* header */
+header.top { display: grid; gap: 14px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+.paper { font-size: 1.05rem; color: var(--muted); max-width: 70ch; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 0.82rem; font-weight: 500; border: 1px solid transparent; white-space: nowrap; }
+.pill.bad { background: var(--bad-soft); color: var(--bad); border-color: color-mix(in srgb, var(--bad) 30%, transparent); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 30%, transparent); }
+.pill.good { background: var(--good-soft); color: var(--good); border-color: color-mix(in srgb, var(--good) 30%, transparent); }
+.pill.info { background: var(--accent-soft); color: var(--accent); }
+
+/* nav */
+nav.index { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding: 8px max(16px, env(safe-area-inset-left, 0px)); overflow-x: auto; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+nav.index ul { list-style: none; padding: 0; display: flex; gap: 4px; max-width: 980px; margin: 0 auto; }
+nav.index a { display: block; padding: 4px 10px; border-radius: 6px; font-size: 0.85rem; color: var(--muted); text-decoration: none; white-space: nowrap; }
+nav.index a:hover { background: var(--accent-soft); color: var(--accent); }
+
+/* verdict grid */
+.grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.tile .k { font-family: var(--f-display); font-weight: 600; }
+.tile p { font-size: 0.92rem; color: var(--muted); }
+
+.callout { border-left: 4px solid var(--bad); background: var(--bad-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; display: grid; gap: 6px; }
+.callout.info { border-color: var(--accent); background: var(--accent-soft); }
+
+/* tables */
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+th { font-family: var(--f-display); font-weight: 600; font-size: 0.85rem; background: var(--code-bg); }
+tr:last-child td { border-bottom: 0; }
+td.num { font-variant-numeric: tabular-nums; font-family: var(--f-mono); white-space: nowrap; }
+.prio { font-family: var(--f-mono); font-weight: 500; font-size: 0.8rem; padding: 2px 7px; border-radius: 5px; white-space: nowrap; }
+.p0 { background: var(--bad-soft); color: var(--bad); }
+.p1 { background: var(--warn-soft); color: var(--warn); }
+.p2 { background: var(--accent-soft); color: var(--accent); }
+
+/* equation compare */
+.eqpair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.eq { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; min-width: 0; }
+.eq .formula { font-family: var(--f-mono); background: var(--code-bg); padding: 10px 12px; border-radius: 6px; overflow-x: auto; white-space: nowrap; font-size: 0.92rem; }
+.eq.old { border-top: 3px solid var(--bad); }
+.eq.new { border-top: 3px solid var(--good); }
+.eq .lab { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.eq.old .lab { color: var(--bad); } .eq.new .lab { color: var(--good); }
+.eq p { font-size: 0.9rem; }
+.audit { display: grid; gap: 22px; }
+.audit-item { display: grid; gap: 10px; }
+
+/* slot bars */
+.slots { display: grid; gap: 8px; }
+.slotrow { display: grid; grid-template-columns: minmax(120px, 170px) 1fr minmax(92px, auto); gap: 10px; align-items: center; font-size: 0.88rem; }
+.bar { height: 14px; background: var(--code-bg); border-radius: 4px; overflow: hidden; }
+.bar span { display: block; height: 100%; background: var(--bad); }
+.bar.ok span { background: var(--accent); }
+
+/* reviewers */
+.revs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.rev { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.rev h3 { font-size: 1rem; }
+.rev .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 0.85rem; }
+.rev ul { font-size: 0.9rem; }
+
+pre.mermaid { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; overflow-x: auto; margin: 0; }
+
+.check td:first-child { width: 2.5em; }
+.foot { font-size: 0.85rem; color: var(--muted); display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 18px; }
+@media (max-width: 520px) { .slotrow { grid-template-columns: 1fr; gap: 4px; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+html { scroll-behavior: smooth; }
+</style>
+<style>
+  body { margin: 0; }
+  img { max-width: 100%; }
+  [hidden] { display: none !important; }
+  :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <span class="eyebrow">Pre-submission review · AINA-2027 main track · 2 December 2026</span>
+  <h1>Review and revision plan for the AINA-2027 submission</h1>
+  <p class="paper"><em>LLM-Guided Dynamic Generalized Nash Equilibrium for Intent-Driven Resource Allocation in Private 6G Networks</em>, by O. Ben Mohamed and A. Ben Letaifa (Mediatron Lab, Sup'Com).</p>
+  <div class="badges">
+    <span class="pill good">v1.4 complete: 14 pages, supervisor feedback addressed</span>
+    <span class="pill bad">Original Table 4 withdrawn</span>
+    <span class="pill warn">Deadline: 10 Dec 2026 (extended)</span>
+    <span class="pill good">20-seed results, reproducible</span>
+  </div>
+  <p class="muted">This page summarizes the audit of the original manuscript and of its simulation notebook, the fixes made in v1, and the new results. Every number in v1 comes from a new simulator of the corrected model; nothing was invented. Updated 2 December 2026.</p>
+</header>
+
+<nav class="index" aria-label="Sections">
+  <ul>
+    <li><a href="#v14">v1.4 changes</a></li>
+    <li><a href="#v1">Results</a></li>
+    <li><a href="#audit">Code audit</a></li>
+    <li><a href="#verdict">Verdict</a></li>
+    <li><a href="#issues">Critical issues</a></li>
+    <li><a href="#math">Math audit</a></li>
+    <li><a href="#method">Architecture</a></li>
+    <li><a href="#experiments">Experiments</a></li>
+    <li><a href="#refs">References</a></li>
+    <li><a href="#aina">AINA rules</a></li>
+    <li><a href="#reviewers">Reviewers</a></li>
+    <li><a href="#plan">Deadline plan</a></li>
+    <li><a href="#questions">Open questions</a></li>
+    <li><a href="#checklist">Checklist</a></li>
+  </ul>
+</nav>
+
+<section id="v14">
+  <span class="eyebrow">Version 1.4 · supervisor feedback</span>
+  <h2>What v1.4 adds</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Feedback</th><th>Action</th><th>Evidence</th></tr></thead>
+    <tbody>
+      <tr><td>Clarify the intent: preferences, QoS constraints, imperative requirements</td><td>Structured intent with preferences (utility weights only), soft QoS targets (relaxable) and hard requirements (never relaxed); the validator admits partially and rejects only if the hard part is infeasible.</td><td>Hard URLLC requirement never violated (0%, vs 90% in the rejected cases of the old all-or-nothing fallback). Hard/soft labels: DeepSeek 100%, Gemini 85%.</td></tr>
+      <tr><td>Reconfiguration cost</td><td>&minus;&zeta;&Vert;x(t)&minus;x(t&minus;1)&Vert;&sup2; added to the utility.</td><td>&zeta; = 4 halves reconfigurations for a 0.2% utility loss; QoS unchanged.</td></tr>
+      <tr><td>Justify M/M/1, assumptions, proofs</td><td>Assumptions M1–M3; M/G/1 extension stays convex; explicit Hessian; explicit step-size bound &alpha; &lt; 4&zeta;/N.</td><td>Without &zeta;, steps 0.5 and 1.0 fail; with &zeta; &gt; 0, every step inside the bound converges.</td></tr>
+      <tr><td>Robust allocation</td><td>Future work (chance constraints, robust planning state).</td><td>–</td></tr>
+    </tbody>
+  </table></div>
+  <p>Main 20-seed run repeated with the new intent semantics: 0% capacity violations; QoS missed only when infeasible (0.9%) or while compiling; within 1.5% of optimal welfare; a non-adaptive equilibrium misses the requested intent in 25% of intervals. Honest caveat: in partially admitted cases the lowest-priority mMTC target is relaxed first (about 20% violations at 600–700 Mb/s).</p>
+</section>
+
+<section id="v1">
+  <span class="eyebrow">Version 1.1 · real results</span>
+  <h2>v1.1 results at a glance</h2>
+  <p>v1.1 is evaluated with a new simulator of the corrected model and algorithm. Slice shares are reconfigured every 1 s, four intents arrive every 150 s, and each new intent takes effect only after an LLM compilation delay drawn from the latency measured on the real LLM. The setup uses 3GPP indoor-factory channels and 20 independent seeds.</p>
+  <div class="grid4">
+    <div class="tile"><span class="k">0% capacity violations</span><p>The proposed method never exceeded bandwidth, power or compute in any interval of any seed.</p></div>
+    <div class="tile"><span class="k">QoS missed only for a reason</span><p>Only when no feasible allocation existed (0.8%) or while a new intent was still being compiled.</p></div>
+    <div class="tile"><span class="k">LLM latency dominates</span><p>With DeepSeek (27 s per intent), 34% of intervals miss the new intent while it compiles; afterwards, 1.0%. Gemini answers in 1.25 s.</p></div>
+    <div class="tile"><span class="k">Within 1.4% of optimal</span><p>Gap to the exact equilibrium 0.010; reached within 2.3 intervals once new parameters are active.</p></div>
+  </div>
+
+  <h3>Main scenario (mean ± 95% CI over 20 seeds, 600 intervals each)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Method</th><th>Capacity exceeded</th><th>QoS missed vs requested intent</th><th>QoS missed vs enforced (feasible intervals)</th><th>URLLC latency mean / p99</th><th>eMBB rate</th><th>Power</th><th>Gap to equilibrium</th></tr></thead>
+    <tbody>
+      <tr><td>Exact optimum (reference)</td><td class="num">0.0%</td><td class="num">6.2 ± 1.4%</td><td class="num">0.0%</td><td class="num">0.265 / 0.415 ms</td><td class="num">369 Mb/s</td><td class="num">6.46 W</td><td class="num">0</td></tr>
+      <tr><td><strong>Proposed</strong></td><td class="num">0.0%</td><td class="num">6.2 ± 1.5%</td><td class="num">0.0%</td><td class="num">0.268 / 0.437 ms</td><td class="num">369 Mb/s</td><td class="num">6.45 W</td><td class="num">0.010 ± 0.001</td></tr>
+      <tr><td>Without projection</td><td class="num">73.2 ± 1.3%</td><td class="num">5.5 ± 1.3%</td><td class="num">0.0%</td><td class="num">0.262 / 0.333 ms</td><td class="num">370 Mb/s</td><td class="num">6.44 W</td><td class="num">0.014 ± 0.002</td></tr>
+      <tr><td>Static GNE (no intent adaptation)</td><td class="num">0.0%</td><td class="num">22.5 ± 3.6%</td><td class="num">16.9 ± 2.9%</td><td class="num">0.262 / 0.283 ms</td><td class="num">323 Mb/s</td><td class="num">7.22 W</td><td class="num">0.271 ± 0.011</td></tr>
+      <tr><td>Rule+Heuristic</td><td class="num">0.0%</td><td class="num">20.3 ± 3.4%</td><td class="num">16.9 ± 3.0%</td><td class="num">0.458 / 0.639 ms</td><td class="num">651 Mb/s</td><td class="num">11.98 W</td><td class="num">0.601 ± 0.021</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li><strong>Compilation delay.</strong> Median 28 intervals (95th percentile 58): 20.8% of the intervals after the first intent run with the previous parameters. The time to comply with a new intent is dominated by LLM latency, not by the equilibrium seeking.</li>
+    <li><strong>Projection matters.</strong> Without it, 73% of intervals exceed a capacity, by 1.3% on average and up to 46%.</li>
+    <li><strong>Intent adaptation matters.</strong> An equilibrium that keeps the first intent misses the requested intent in 22.5% of intervals.</li>
+    <li><strong>Theory confirmed numerically.</strong> Price updates reach the exact equilibrium (gap 10⁻⁸) with step 0.2 and stall with 0.5, as the step-size condition predicts.</li>
+    <li><strong>Validator, conflicting intent</strong> ("0.5 ms latency and 700 Mbps"): admitted in 7 seeds, relaxed in 11 (eMBB target lowered to 467–653 Mb/s; URLLC never relaxed), fallback in 2. See the dedicated validator sweep below.</li>
+    <li><strong>Run time.</strong> 643 ms per interval for the proposed method with 3 slices, which fits the 1 s interval.</li>
+  </ul>
+
+  <h3>Scalability (3 seeds, 10 intervals per size)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Slices N</th><th>Price iterations from cold start</th><th>Gap per tenant (3 iterations/interval)</th><th>Capacity exceeded</th><th>Best response per agent</th><th>Oracle</th><th>Projection</th></tr></thead>
+    <tbody>
+      <tr><td class="num">3</td><td class="num">16</td><td class="num">0.021</td><td class="num">0%</td><td class="num">33 ms</td><td class="num">116 ms</td><td class="num">111 ms</td></tr>
+      <tr><td class="num">6</td><td class="num">30</td><td class="num">0.012</td><td class="num">0%</td><td class="num">17 ms</td><td class="num">115 ms</td><td class="num">111 ms</td></tr>
+      <tr><td class="num">12</td><td class="num">57</td><td class="num">0.008</td><td class="num">0%</td><td class="num">10 ms</td><td class="num">139 ms</td><td class="num">120 ms</td></tr>
+      <tr><td class="num">24</td><td class="num">96</td><td class="num">0.005</td><td class="num">0%</td><td class="num">17 ms</td><td class="num">3.9 s</td><td class="num">2.5 s</td></tr>
+    </tbody>
+  </table></div>
+  <p>The agents' work stays small and the tracking gap stays low as N grows. The coordinator's projection, however, grows almost as fast as the centralized oracle: it is the scalability bottleneck, stated in the paper as future work.</p>
+
+  <h3>LLM extraction test (two models)</h3>
+  <p>18 annotated intents × 3 calls per model, temperature 0, no network errors after retries. DeepSeek ran through TokenRouter (free tier), Gemini through Google's OpenAI-compatible API.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Metric</th><th>DeepSeek-V4.1-Flash</th><th>Gemini 2.5 Flash</th></tr></thead>
+    <tbody>
+      <tr><td>Valid JSON (schema)</td><td class="num">100%</td><td class="num">100%</td></tr>
+      <tr><td>Explicit numbers extracted exactly</td><td class="num">100%</td><td class="num">100%</td></tr>
+      <tr><td>Priority labels correct (all)</td><td class="num">92.0%</td><td class="num">90.1%</td></tr>
+      <tr><td>templated / numeric / paraphrased / conflicting</td><td class="num">100 / 95.6 / 88.1 / 79.0%</td><td class="num">100 / 90.4 / 89.6 / 74.1%</td></tr>
+      <tr><td>"Stricter latency" detected</td><td class="num">100%</td><td class="num">83.3%</td></tr>
+      <tr><td>Same output across 3 calls</td><td class="num">83.3%</td><td class="num">83.3%</td></tr>
+      <tr><td>Latency median / 95th percentile</td><td class="num">26.7 s / 62.6 s</td><td class="num">1.25 s / 5.2 s</td></tr>
+    </tbody>
+  </table></div>
+  <p>Both models extract numbers perfectly and find conflicting intents hardest. The delay experiment uses DeepSeek's slower latency; with Gemini, the compilation window would shrink from about 28 to about 2 intervals.</p>
+
+  <h3>Validator sweep: where admission control matters</h3>
+  <p>URLLC bound 0.25 ms with eMBB targets from 500 to 1000 Mb/s (jointly infeasible in 5–100% of intervals); 10 seeds × 6 targets × 40 intervals; design fixed before running. Results for targets of at least 600 Mb/s:</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Variant</th><th>URLLC request violated</th><th>mMTC violated</th><th>eMBB rate</th><th>Total power</th></tr></thead>
+    <tbody>
+      <tr><td>Validator, intent admitted or relaxed (74% of cases)</td><td class="num">0%</td><td class="num">0–2%</td><td class="num">555–625 Mb/s</td><td class="num">9–10 W</td></tr>
+      <tr><td>Validator, fallback (26% of cases)</td><td class="num">90%</td><td class="num">0%</td><td class="num">272 Mb/s</td><td class="num">6.9 W</td></tr>
+      <tr><td>Raw intent, uniform weights</td><td class="num">0%</td><td class="num">0%</td><td class="num">629 Mb/s</td><td class="num">21.9 W</td></tr>
+      <tr><td>Raw intent, priority weights</td><td class="num">0%</td><td class="num">5–17%</td><td class="num">587–653 Mb/s</td><td class="num">16–25 W</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li><strong>No better URLLC protection.</strong> URLLC was protected in every variant whenever its request was enforced.</li>
+    <li><strong>Real benefit: no chasing of impossible targets.</strong> With a relaxed target the system draws about half the power (10.5 vs 21.9 W) for 12% less eMBB rate.</li>
+    <li><strong>Weak point: all-or-nothing fallback.</strong> When the needed relaxation exceeds 50%, the whole intent is rejected, including the feasible URLLC request. A partial-admission fallback is future work.</li>
+    <li><strong>Priority weights alone</strong>, without admission, push violations onto mMTC.</li>
+  </ul>
+
+  <h3>What changed in the claims</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Original draft</th><th>v1</th></tr></thead>
+    <tbody>
+      <tr><td>MARL agents reach the GNE</td><td>Exact best responses with proven convergence; MARL moved to future work (it was never implemented)</td></tr>
+      <tr><td>1.33% violations vs 84–87% for baselines</td><td>Withdrawn; replaced by the 20-seed results above</td></tr>
+      <tr><td>Baselines "Unprojected MARL" and "LLM-Only"</td><td>Removed (no honest implementation); replaced by the exact optimum, an exact static GNE, a defined heuristic and two ablations</td></tr>
+      <tr><td>Transmit power 40 W</td><td>4 W (36 dBm), typical of an indoor private cell</td></tr>
+      <tr><td>82 references</td><td>24, all DOIs checked</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="audit">
+  <span class="eyebrow">Simulation notebook</span>
+  <h2>Why the original results were withdrawn</h2>
+  <div class="callout"><strong>The notebook that produced the original Table 4 does not implement the method described in the paper.</strong><p>Cell 3 of <code>Untitled99.ipynb</code> reproduces Table 4 exactly, but it contains no LLM call, no game or equilibrium computation, and no learning.</p></div>
+  <div class="tbl"><table>
+    <thead><tr><th>Paper claims</th><th>Notebook implements</th></tr></thead>
+    <tbody>
+      <tr><td>An LLM compiles each intent</td><td>Weights, thresholds and target allocations typed by hand for each epoch</td></tr>
+      <tr><td>Agents seek a Generalized Nash Equilibrium</td><td>"Proposed" = smoothing toward hand-set targets + random noise, clipped to the budgets</td></tr>
+      <tr><td>Intent weights steer the allocation</td><td>Weights used only inside the alignment score</td></tr>
+      <tr><td>MARL agents</td><td>Same update with about 12× more noise and no clipping</td></tr>
+      <tr><td>LLM-Only baseline</td><td>Hand-set targets with about 23× more noise</td></tr>
+      <tr><td>Physical models, cubic CPU power, fading channels</td><td>Ad hoc formulas, quadratic CPU power, sine-wave channels</td></tr>
+    </tbody>
+  </table></div>
+  <p>The violation rates therefore follow from the noise levels chosen for each method. Successive notebook versions also changed thresholds and noise between runs. The proposed method's rate moved from 0% to 32.67% to 1.33%, and the paper reports alignment 0.75 for two baselines where the code prints 0.80. Adding seeds cannot repair this, so the results were replaced.</p>
+</section>
+
+<section id="verdict">
+  <span class="eyebrow">Summary of the original review</span>
+  <h2>Verdict at a glance</h2>
+  <p>The idea is relevant and publishable: an explicit contract between an LLM that understands intents and an equilibrium solver that guarantees feasibility. The novelty is architectural rather than algorithmic, so the interfaces must be precise. In the current version, the model has unit errors, the theory is cited to the wrong papers, and the results come from a single 300-slot run.</p>
+  <div class="grid4">
+    <div class="tile"><span class="k">Idea and relevance</span><span class="pill good">Strong</span><p>LLM on the slow timescale, equilibrium control on the fast one, LLM never allocates. A sound position.</p></div>
+    <div class="tile"><span class="k">Mathematics</span><span class="pill warn">Fixed in revision</span><p>Latency units wrong, utility mixes units, existence proof mis-cited, no uniqueness or convergence result.</p></div>
+    <div class="tile"><span class="k">Method</span><span class="pill warn">Fixed in revision</span><p>Projection, prices and MARL were not specified; the revision defines a coordinator, a price update and a validator.</p></div>
+    <div class="tile"><span class="k">Experiments</span><span class="pill good">Re-run in v1</span><p>Original: single run of code that did not implement the method. v1: new simulator, 20 seeds, exact reference, defined baselines.</p></div>
+  </div>
+</section>
+
+<section id="issues">
+  <span class="eyebrow">From the original review</span>
+  <h2>Prioritized critical issues</h2>
+  <p>v1 resolves every item below; for the LLM study, one model is done and a second is recommended. The table is kept as the record of what was wrong.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Priority</th><th>Issue</th><th>Required action</th></tr></thead>
+    <tbody>
+      <tr><td><span class="prio p0">P0</span></td><td>All results come from one run (every rate is k/300 slots).</td><td>Re-run with the corrected model over at least 10 seeds (20 preferred); report mean ± std, 95% CI and paired tests.</td></tr>
+      <tr><td><span class="prio p0">P0</span></td><td>No optimal reference, so "agents reach a GNE" is never measured.</td><td>Add an Oracle v-GNE (per-slot convex solve) and report the equilibrium gap and welfare gap.</td></tr>
+      <tr><td><span class="prio p0">P0</span></td><td>The LLM compiler is never described or evaluated.</td><td>State model, prompt and schema; evaluate on an intent corpus with at least two LLMs.</td></tr>
+      <tr><td><span class="prio p0">P0</span></td><td>Baselines "LLM-Only" and "Rule+Heuristic" are undefined; Unprojected MARL looks under-tuned (87%).</td><td>Define each baseline exactly; tune the MARL penalty by grid search; add a Lagrangian MARL variant.</td></tr>
+      <tr><td><span class="prio p0">P0</span></td><td>Capacity and QoS violations are mixed; the 4 violating slots of the proposed method are unexplained.</td><td>Report them separately and attribute every QoS violation to a cause (for example, slots where the feasible set is empty).</td></tr>
+      <tr><td><span class="prio p1">P1</span></td><td>No simulation parameters (slot length, channel, traffic, η, κ, D, thresholds, weights).</td><td>Fill the revised parameter table.</td></tr>
+      <tr><td><span class="prio p1">P1</span></td><td>Length in the Springer template is unknown.</td><td>Compile <code>main.tex</code> with svproc and confirm at most 12 pages including references.</td></tr>
+      <tr><td><span class="prio p1">P1</span></td><td>3GPP TS 22.104 citation has no release or version; arXiv-only references unconfirmed.</td><td>Complete these entries.</td></tr>
+      <tr><td><span class="prio p2">P2</span></td><td>URLLC is judged on mean latency only.</td><td>Add 99th-percentile latency, adaptation time after an intent change, and runtimes.</td></tr>
+      <tr><td><span class="prio p2">P2</span></td><td>No reproducibility statement.</td><td>Release code and configs, or explain why not.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="math">
+  <span class="eyebrow">Equation by equation</span>
+  <h2>Mathematical audit</h2>
+  <div class="audit">
+
+    <div class="audit-item">
+      <h3>Achievable rate, Eq. (1): correct, but needs bounds</h3>
+      <p>R = b·log₂(1 + p·g/(b·N₀)) is the perspective of a concave function, so it is jointly concave in (b, p). It needs the closure R = 0 at b = 0, a time index on the channel gain g<sub>i</sub>(t), and explicit box constraints 0 ≤ b ≤ B<sub>max</sub>, 0 ≤ p ≤ P<sub>max</sub>, 0 ≤ c ≤ C<sub>max</sub>, which the original never states. The symbol I<sub>i</sub> is used but never defined.</p>
+    </div>
+
+    <div class="audit-item">
+      <h3>M/M/1 latency, Eq. (2): dimensionally wrong</h3>
+      <div class="eqpair">
+        <div class="eq old"><span class="lab">Original</span><div class="formula">L = λ/R + 1/(c/κ − λ),   c ≥ κλ + ε</div><p>λ is tasks/s and κ is cycles/bit. λ/R is tasks per bit, not a time. c/κ − λ subtracts tasks/s from bit/s.</p></div>
+        <div class="eq new"><span class="lab">Revised</span><div class="formula">L = D/R + 1/( c/(κD) − λ ),   c ≥ κD(λ + δ)</div><p>D is the mean task size in bits; c/(κD) is the service rate in tasks/s. The margin δ (tasks/s) also caps the queueing delay at 1/δ.</p></div>
+      </div>
+    </div>
+
+    <div class="audit-item">
+      <h3>"Energy" model: it is power, and the cubic law needs care</h3>
+      <div class="eqpair">
+        <div class="eq old"><span class="lab">Original</span><div class="formula">E = p + η·c³   (reported as "Energy (W)")</div><p>Watts measure power. With a typical η ≈ 10⁻²⁸, η·c³ at c = 40 GHz is 6.4 kW; the cubic law holds for one core, not a 120 GHz aggregate. η was never reported.</p></div>
+        <div class="eq new"><span class="lab">Revised</span><div class="formula">P = ρ·p + η·c³ / M²   [W];   energy per slot = P·Δt [J]</div><p>c is spread over M cores; ρ ≥ 1 models amplifier inefficiency. Still convex. P<sub>max</sub> = 40 W is a macro-cell figure and should be justified for a private cell.</p></div>
+      </div>
+    </div>
+
+    <div class="audit-item">
+      <h3>Utility, Eq. (3): concave, but the weights have no stable meaning</h3>
+      <div class="eqpair">
+        <div class="eq old"><span class="lab">Original</span><div class="formula">U = wᴿ·ln(1+R) − wᴸ·L − wᴱ·E</div><p>ln(1+R) ≈ 19.6 at 323 Mbps while L ≈ 0.004 s and E ≈ 20 W. The effect of each weight depends on the units chosen.</p></div>
+        <div class="eq new"><span class="lab">Revised</span><div class="formula">U = wᴿ·ln(1 + R/R̄) − wᴸ·L/L̄ − wᴱ·P/P̄,   θ on the simplex</div><p>Each term is normalized by an operator reference scale, so weights produced from an intent are comparable.</p></div>
+      </div>
+    </div>
+
+    <div class="audit-item">
+      <h3>Existence, Proposition 1: right conclusion, wrong citations and missing assumptions</h3>
+      <ul>
+        <li>The proof credits "Rosen and Facchinei–Kanzow [9,10]", but [9] and [10] are Ardagna et al.'s cloud papers. Rosen (1965), Facchinei and Kanzow (2007) and Facchinei, Fischer and Piccialli (2007) are added, with DOIs verified.</li>
+        <li>Compactness also needs box constraints and a strictly positive minimum rate, which keeps b and p away from zero so latency stays finite. The revision adds a lemma with explicit lower bounds.</li>
+        <li>The game changes every slot (channel and traffic), so the feasible set is K<sub>t</sub> and the equilibrium is x*(t), not one x*(τ) per intent epoch.</li>
+      </ul>
+    </div>
+
+    <div class="audit-item">
+      <h3>New results in the revision</h3>
+      <ul>
+        <li><strong>Structure.</strong> With interference-free slicing, every utility depends only on the slice's own allocation. The variational GNE is then exactly the maximizer of ΣU<sub>i</sub> over K<sub>t</sub>: a weighted network-utility problem. The revision says so openly and justifies the game view by private slice models, three-scalar price signaling, and the interference extension.</li>
+        <li><strong>Uniqueness.</strong> If wᴿ &gt; 0 and wᴸ + wᴱ &gt; 0 for every slice, ΣU<sub>i</sub> is strongly concave, so the v-GNE is unique. A numerical check at 3,000 random points found no failure.</li>
+        <li><strong>Common prices.</strong> Under Slater's condition, one price vector μ* ∈ ℝ³₊ is shared by all slices, and each slice's allocation is its best response to μ*.</li>
+        <li><strong>Convergence.</strong> Price (dual) updates converge for a step 0 &lt; α &lt; 2m/N, where m is the strong-concavity modulus and N the number of slices. This is a standard result, applied correctly.</li>
+        <li><strong>Not claimed.</strong> Uniqueness and convergence with interference, and any convergence guarantee for MARL.</li>
+      </ul>
+    </div>
+
+    <div class="audit-item">
+      <h3>Projection and dual updates: three defects in Algorithm 1</h3>
+      <ol>
+        <li><strong>Type error.</strong> Line 7 projects one agent's action x̃<sub>i</sub> onto the joint set K. The revision projects the joint proposal, with a unit-scaled norm.</li>
+        <li><strong>Not decentralized.</strong> A joint projection needs every agent's proposal. The revision adds an explicit coordinator and states its cost (a convex program in 3N variables).</li>
+        <li><strong>Prices collapse.</strong> If prices are updated from the projected, always-feasible allocation, they decrease to zero and carry no congestion signal. They must be updated from the proposals before projection.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="method">
+  <span class="eyebrow">Revised design</span>
+  <h2>Two-timescale architecture with explicit interfaces</h2>
+  <pre class="mermaid">
+flowchart LR
+  OP[Operator] -->|intent| LLM[LLM extraction<br/>schema-constrained JSON]
+  LLM --> MAP[Deterministic mapping]
+  MAP -->|candidate parameters| VAL[Validator V1-V5]
+  VAL -->|admitted / relaxed / fallback| OP
+  VAL -->|parameters| CO[Coordinator<br/>prices + projection]
+  AG[Slice agents] -->|proposals| CO
+  CO -->|prices, allocation| AG
+  NET[Private 6G network] -->|channel, traffic| AG
+  CO -->|feasible allocation| NET
+  </pre>
+  <div class="tbl"><table>
+    <thead><tr><th>Component</th><th>Runs</th><th>Input</th><th>Output</th><th>Guarantee</th></tr></thead>
+    <tbody>
+      <tr><td>Intent compiler</td><td>When an intent arrives</td><td>Intent text, slice catalog, units, default SLAs</td><td>Structured intent, then weights and thresholds</td><td>Schema-valid or rejected; never outputs allocations</td></tr>
+      <tr><td>Validator</td><td>After the compiler</td><td>Candidate parameters, planning state, previous and safe configurations</td><td>Admitted parameters and status</td><td>Constraint set non-empty under the planning state</td></tr>
+      <tr><td>Slice agents</td><td>Every slot</td><td>Channel, traffic, intent parameters, prices</td><td>Proposed allocation</td><td>None (may be infeasible)</td></tr>
+      <tr><td>Coordinator</td><td>Every slot</td><td>All proposals, current state</td><td>New prices, executed allocation</td><td>Capacities never exceeded; QoS met whenever feasible</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid4">
+    <div class="tile"><span class="k">How an intent becomes numbers</span><p>The LLM only extracts ordinal priorities (low to critical) and quotes explicit targets. A fixed table turns priorities into simplex weights; quoted numbers become thresholds after unit conversion. Every number is traceable.</p></div>
+    <div class="tile"><span class="k">Validator checks</span><p>V1 schema, V2 units and ranges, V3 every number in the intent appears in the output, V4 feasibility under a conservative channel and traffic state, V5 minimal convex relaxation weighted by slice priority.</p></div>
+    <div class="tile"><span class="k">Fallback chain</span><p>Relaxed parameters if within budget; else keep the previous parameters if still feasible; else a pre-certified safe configuration. The operator is always told which.</p></div>
+    <div class="tile"><span class="k">Three kinds of "equilibrium"</span><p>Exact v-GNE (oracle solve), approximate equilibrium (a few price iterations per slot), and a learned policy that empirically approaches it (MARL, measured, not guaranteed).</p></div>
+  </div>
+</section>
+
+<section id="experiments">
+  <span class="eyebrow">Evidence audit</span>
+  <h2>What the reported numbers show</h2>
+  <p>Every violation rate in Table 4 is a whole number of slots out of 300, which points to a single run with no variance estimate. Differences such as 3.80 ms against 3.90 ms, or an alignment of 0.81 against 0.79, cannot be interpreted without confidence intervals.</p>
+  <div class="slots" role="list" aria-label="Violating slots out of 300 per method">
+    <div class="slotrow" role="listitem"><span>Proposed (2T-GNE)</span><div class="bar ok"><span style="width:1.33%"></span></div><span class="mono">4 / 300 = 1.33%</span></div>
+    <div class="slotrow" role="listitem"><span>Rule+Heuristic</span><div class="bar"><span style="width:10.33%"></span></div><span class="mono">31 / 300 = 10.33%</span></div>
+    <div class="slotrow" role="listitem"><span>Static GNE</span><div class="bar"><span style="width:33.33%"></span></div><span class="mono">100 / 300 = 33.33%</span></div>
+    <div class="slotrow" role="listitem"><span>LLM-Only</span><div class="bar"><span style="width:84%"></span></div><span class="mono">252 / 300 = 84.00%</span></div>
+    <div class="slotrow" role="listitem"><span>Unprojected MARL</span><div class="bar"><span style="width:87%"></span></div><span class="mono">261 / 300 = 87.00%</span></div>
+  </div>
+  <ul>
+    <li><strong>Static GNE at exactly one epoch (100 slots).</strong> A GNE never exceeds capacity by construction, so these must be violations of the stricter epoch-2 URLLC bound. The text's claim that its throughput "is not obtained under feasibility" is misleading.</li>
+    <li><strong>The proposed method's 4 slots.</strong> If the projection includes the QoS sets, violations can only come from slots where no feasible allocation exists or from stale channel information. The cause must be stated.</li>
+    <li><strong>Trade-offs.</strong> The proposed method gives up about 17% eMBB rate against Static GNE (323.68 vs 391.08 Mbps) and draws more power than two baselines in the power-saving epoch. Report this openly.</li>
+    <li><strong>URLLC.</strong> A 3.80 ms mean says little about URLLC; report 99th-percentile latency.</li>
+    <li><strong>Intent alignment.</strong> The "cosine alignment adjusted for violations" has no formula and barely separates methods (Rule+Heuristic ties at 0.81). Replace it with the gap to the oracle and a QoS-satisfaction rate, or give the exact formula.</li>
+  </ul>
+
+  <h3>Baseline fairness</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Baseline</th><th>Assessment</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td>Static GNE</td><td>Fair as "no intent adaptation"</td><td>Separate capacity and QoS violations</td></tr>
+      <tr><td>Rule+Heuristic</td><td>Undefined</td><td>State the exact rules</td></tr>
+      <tr><td>Unprojected MARL</td><td>Likely under-tuned</td><td>Same network and training budget, tuned penalty, plus a Lagrangian variant</td></tr>
+      <tr><td>LLM-Only</td><td>Undefined</td><td>Say whether an LLM is called per slot or per epoch, or rename it</td></tr>
+      <tr><td><strong>Oracle v-GNE</strong> (missing)</td><td>Essential reference</td><td>Per-slot centralized convex solve</td></tr>
+      <tr><td><strong>Model-based price scheme</strong> (missing)</td><td>The provably convergent version of the method</td><td>Dual updates with exact best responses</td></tr>
+      <tr><td><strong>Ablations</strong> (missing)</td><td>Needed to isolate each component</td><td>No validator, no prices, learned vs. model-based agents</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Reproducible protocol (results still to be obtained)</h3>
+  <ol>
+    <li>Main scenario: 3 slices, three intent epochs of at least 1,000 slots each, or a shorter horizon justified by the slot length. Robustness: 50 random intent sequences. Scalability: 3, 6, 12 and 24 slices.</li>
+    <li>Channel: 3GPP indoor-factory path loss with correlated fading. Traffic: Poisson tasks with a modulated rate.</li>
+    <li>MARL: MAPPO with centralized training, trained on random intents (Dirichlet weights) and evaluated on held-out intents; report learning curves.</li>
+    <li>Statistics: at least 10 seeds (20 preferred), mean ± std, 95% CI, Wilcoxon signed-rank tests with Holm correction.</li>
+    <li>Metrics: capacity and QoS violation rates, equilibrium and welfare gaps, mean and 99th-percentile URLLC latency, eMBB rate, power, adaptation time, runtimes.</li>
+    <li>Compiler study: 200–300 intents (templated, paraphrased, conflicting, infeasible), two annotators, at least two LLMs (one open-weight), temperature 0, five repetitions, plus a non-LLM parser baseline.</li>
+  </ol>
+</section>
+
+<section id="refs">
+  <span class="eyebrow">Bibliography</span>
+  <h2>Reference verification</h2>
+  <div class="grid4">
+    <div class="tile"><span class="k">67 of 67</span><p>DOIs in refs [1]–[68] resolve in Crossref with matching titles, authors and pages.</p></div>
+    <div class="tile"><span class="k">12 uncited</span><p>[19], [24], [32], [49]–[53], [56], [58], [67], [68]. Springer requires every reference to be cited.</p></div>
+    <div class="tile"><span class="k">14 incomplete</span><p>[69]–[82] lacked authors, venues or DOIs. All were found and completed; [82] lists the wrong authors.</p></div>
+    <div class="tile"><span class="k">82 → 24</span><p>v1.1 keeps 24 references, each tied to a specific claim, in Springer proceedings style.</p></div>
+  </div>
+  <h3>Mis-attributions to fix</h3>
+  <ul>
+    <li>[9, 10] cited for Rosen and Facchinei–Kanzow; they are Ardagna et al.'s cloud papers.</li>
+    <li>[20]–[23] (CDMA code-synchronization and power-control games) cited as GNE models; they have no coupled constraints.</li>
+    <li>[63], [64] cited for GNE seeking; they are Stackelberg-population and prospect-theoretic games.</li>
+    <li>[47] (blockchain slice broker) listed under Stackelberg and pricing games; [35] (edge-LLM serving) listed under IBN.</li>
+    <li>[45] (European Wireless 2023) was not found in Crossref; dropped as unverified.</li>
+  </ul>
+  <h3>Corrected entries for [69]–[82]</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Verified venue and year</th><th>DOI</th></tr></thead>
+    <tbody>
+      <tr><td class="num">69</td><td>Won et al., ICUFN 2026, pp. 222–227</td><td class="num">10.1109/ICUFN69619.2026.11628683</td></tr>
+      <tr><td class="num">70</td><td>Sarwar et al., ICADAAI 2026, pp. 1–7</td><td class="num">10.1109/ICADAAI64945.2026.11679252</td></tr>
+      <tr><td class="num">71</td><td>Manias, Chouman, Shami, IEEE GLOBECOM 2024, pp. 2924–2929 (was cited as arXiv)</td><td class="num">10.1109/GLOBECOM52923.2024.10901065</td></tr>
+      <tr><td class="num">72</td><td>Manias, Chouman, Shami, DRCN 2024, pp. 1–6</td><td class="num">10.1109/DRCN60692.2024.10539172</td></tr>
+      <tr><td class="num">73</td><td>Kukkalli, Dandekar, Bauschert, IEEE/IFIP NOMS 2025, pp. 1–7</td><td class="num">10.1109/NOMS57970.2025.11073676</td></tr>
+      <tr><td class="num">74</td><td>Solar et al., IFIP Networking 2026, pp. 1–6</td><td class="num">10.23919/IFIPNetworking70592.2026.11579258</td></tr>
+      <tr><td class="num">75</td><td>Panou, Selis, Ramantas, Alonso, Verikoukis, IEEE ICC 2026, pp. 1–6</td><td class="num">10.1109/ICC59461.2026.11588231</td></tr>
+      <tr><td class="num">76</td><td>Rushiti et al., IEEE PIMRC 2025, pp. 1–6</td><td class="num">10.1109/PIMRC62392.2025.11275460</td></tr>
+      <tr><td class="num">77</td><td>Mehta, Agrawal, Tripathi, Bitragunta, IEEE INFOCOM 2026, pp. 1–6</td><td class="num">10.1109/INFOCOM59046.2026.11571281</td></tr>
+      <tr><td class="num">78</td><td>Avgerinos, Ramantas, Alonso, Verikoukis, IEEE IoT J. 13(9), 18305–18315, 2026</td><td class="num">10.1109/JIOT.2025.3648858</td></tr>
+      <tr><td class="num">79</td><td>de Trizio, Sciddurlo, Piro, Boggia, IEEE IoT Magazine, 2026 (early access)</td><td class="num">10.1109/MIOT.2026.3726608</td></tr>
+      <tr><td class="num">80</td><td>Hasni, Nefzi, Hakiri, Jemai, MENACOMM 2026, pp. 1–8</td><td class="num">10.1109/MENACOMM69507.2026.11532919</td></tr>
+      <tr><td class="num">81</td><td>Ferrari et al., IEEE/IFIP NOMS 2026, pp. 1–9</td><td class="num">10.1109/NOMS69089.2026.11668123</td></tr>
+      <tr><td class="num">82</td><td><strong>Provvedi, Seidenari, Picano, Fantacci</strong>, IEEE TCCN 12, 7246–7258, 2026 (manuscript omits the first author)</td><td class="num">10.1109/TCCN.2026.3683230</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">Added foundations, all DOI-verified: Rosen 1965; Facchinei and Kanzow 2007; Facchinei, Fischer and Piccialli 2007; Facchinei and Pang 2003; Scutari et al. 2010; Yi and Pavel 2019; Kelly et al. 1998; Palomar and Chiang 2006; Simonetto et al. 2020; RFC 9315; Leivadeas and Falkner 2023; Zhou et al. 2025; Mekrache et al. 2024; Mao et al. 2017; Liu et al. 2021.</p>
+</section>
+
+<section id="aina">
+  <span class="eyebrow">Venue requirements</span>
+  <h2>AINA-2027 rules, from the official site</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Item</th><th>Official rule</th><th>Status of the revision</th></tr></thead>
+    <tbody>
+      <tr><td>Conference</td><td>41st AINA, 24–26 March 2027, Polytechnic University of Tirana, Albania</td><td>–</td></tr>
+      <tr><td>Deadlines</td><td>Submission 10 Dec 2026 (extended); notification 10 Jan 2027; registration and final paper 25 Jan 2027</td><td><span class="pill warn">8 days left</span></td></tr>
+      <tr><td>Length</td><td>At most 12 pages including figures, tables and references; up to 2 extra pages with a fee</td><td><span class="pill good">12 pages (compiled)</span></td></tr>
+      <tr><td>Template</td><td>Lecture Notes Style of Springer Proceedings (kit contains <code>svproc.cls</code>)</td><td><span class="pill good">Used</span></td></tr>
+      <tr><td>Proceedings</td><td>Springer, Lecture Notes on Data Engineering and Communications Technologies (LNDECT)</td><td>–</td></tr>
+      <tr><td>Abstract</td><td>Template asks for 70–150 words and <code>\keywords</code></td><td><span class="pill good">About 144 words</span></td></tr>
+      <tr><td>Submission</td><td>PDF via EDAS (AINA-2027 entry N35435)</td><td>–</td></tr>
+      <tr><td>Anonymity</td><td>No double-blind rule found; calls ask for full author contact details, so review appears single-blind</td><td>Authors listed; confirm on EDAS</td></tr>
+      <tr><td>Registration</td><td>At least one author must register, attend and present; one registration per paper</td><td>After acceptance</td></tr>
+      <tr><td>References</td><td>Springer proceedings style (template sample)</td><td><span class="pill good">Converted</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="reviewers">
+  <span class="eyebrow">Simulated peer review</span>
+  <h2>Three independent reviewers</h2>
+  <div class="revs">
+    <div class="rev">
+      <h3>Reviewer 1: theory and mathematics</h3>
+      <div class="row">Original <span class="pill bad">Weak Reject</span> Revised <span class="pill good">Weak Accept*</span></div>
+      <ul>
+        <li>Strength: correct intuition that coupled capacities need a GNE; the rate model is jointly concave.</li>
+        <li>Major: latency units, unit-mixed utility, mis-cited existence proof, per-epoch equilibrium of a per-slot game, implied but unproved convergence, undefined price update.</li>
+        <li>Minor: undefined I<sub>i</sub>; power called energy.</li>
+        <li>Revised: corrected and properly attributed; proofs are sketches, so add full proofs as supplementary material.</li>
+      </ul>
+    </div>
+    <div class="rev">
+      <h3>Reviewer 2: AI and networking</h3>
+      <div class="row">Original <span class="pill warn">Borderline</span> Revised <span class="pill warn">Borderline to Weak Accept*</span></div>
+      <ul>
+        <li>Strength: relevant private-6G problem; sound split of LLM (slow) from control (fast).</li>
+        <li>Major: the LLM is a black box with no evaluation; three fixed intents could be a lookup table; MARL is unjustified for a 9-variable convex problem; joint projection contradicts decentralized execution; LLM latency against epoch length is not addressed.</li>
+        <li>Revised: the interface contract is clear; MARL must now show value over the model-based scheme, and the LLM over a non-LLM parser.</li>
+      </ul>
+    </div>
+    <div class="rev">
+      <h3>Reviewer 3: experimental validation</h3>
+      <div class="row">Original <span class="pill bad">Reject</span> Revised <span class="pill good">Weak Accept*</span></div>
+      <ul>
+        <li>Strength: reasonable choice of baseline families; per-epoch plots.</li>
+        <li>Major: single run, no parameters, undefined metric and baselines, mixed violation types, no oracle, unexplained violations.</li>
+        <li>Minor: "Energy (W)"; 0.1 ms and 0.02 differences over-interpreted; no runtimes.</li>
+        <li>Revised: acceptable only if the protocol above is run. Keeping the single-run numbers would mean Reject.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="muted">* Projected outcome for v1, now that the protocol has been run and the claims were reduced to what the results support. A reviewer may still ask for a second LLM and a faster (compiled) implementation. Likely decision on the original manuscript: Reject.</p>
+</section>
+
+<section id="plan">
+  <span class="eyebrow">Before 10 December 2026</span>
+  <h2>Remaining steps to submission</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Step</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>Corrected model, theory, simulator, oracle and price scheme</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td>20-seed experiments, tables and figure</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td>LLM compile delay modelled; scalability study (N = 3–24)</td><td><span class="pill good">Done (v1.1)</span></td></tr>
+      <tr><td>LLM extraction test (one model)</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td>Second LLM (Gemini 2.5 Flash)</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td>Extend the 18-intent corpus with author-written labels</td><td><span class="pill warn">Recommended</span></td></tr>
+      <tr><td>Supervisor decisions: drop MARL, 4 W power, release the code</td><td><span class="pill warn">Pending</span></td></tr>
+      <tr><td>Submit the PDF on EDAS (AINA-2027 entry N35435)</td><td><span class="pill warn">Pending</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="questions">
+  <span class="eyebrow">For the supervisor</span>
+  <h2>Decisions still open</h2>
+  <p>The notebook audit answered most of the original questions: no LLM, no MARL, a single seed, and hand-set parameters. These decisions remain:</p>
+  <ol>
+    <li>Accept moving MARL to future work, since it was never implemented.</li>
+    <li>Accept 4 W instead of 40 W for the transmit-power budget.</li>
+    <li>Release the simulator code with the paper (recommended for reproducibility).</li>
+    <li>Add an AI-use acknowledgement sentence to the paper.</li>
+    <li>Submit by 10 December, or target a later venue.</li>
+  </ol>
+</section>
+
+<section id="checklist">
+  <span class="eyebrow">Before pressing submit</span>
+  <h2>Submission-readiness checklist</h2>
+  <div class="tbl check"><table>
+    <thead><tr><th>#</th><th>Item</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td class="num">1</td><td>Springer svproc template and class files</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td class="num">2</td><td>Compiles; at most 12 pages including references</td><td><span class="pill good">Done: 12 pages with results space reserved</span></td></tr>
+      <tr><td class="num">3</td><td>Abstract 70–150 words, keywords</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td class="num">4</td><td>Dimensionally consistent model</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td class="num">5</td><td>Existence, uniqueness and convergence correctly stated and cited</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td class="num">6</td><td>No unsupported convergence claim for MARL</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td class="num">7</td><td>Compiler, validator and coordinator interfaces specified</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td class="num">8</td><td>Reproducible Algorithm 1</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td class="num">9</td><td>All simulation parameters reported</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td class="num">10</td><td>20 seeds with 95% confidence intervals</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td class="num">11</td><td>Exact optimum (oracle) and equilibrium gap</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td class="num">12</td><td>Baselines defined and implemented honestly</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td class="num">13</td><td>Capacity and QoS violations separated and explained</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td class="num">14</td><td>LLM extraction study</td><td><span class="pill warn">One model; second recommended</span></td></tr>
+      <tr><td class="num">15</td><td>99th-percentile latency, adaptation time, runtimes</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td class="num">16</td><td>Figure generated from 20-seed data</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td class="num">17</td><td>References cited, verified, Springer format</td><td><span class="pill good">Done (24)</span></td></tr>
+      <tr><td class="num">18</td><td>No TBD left in the PDF</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td class="num">19</td><td>LLM model and version disclosed</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td class="num">20</td><td>Revoke the TokenRouter and Gemini API keys shared in chat</td><td><span class="pill bad">To do</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<footer class="foot">
+  <p>Sources: the AINA-2027 official site (voyager.ce.fit.ac.jp/conf/aina/2027) and its author template kit; the Crossref API for every DOI and title check; the M2EC-2027 workshop call (nntb.no) for cross-checking the template rule.</p>
+  <p>The authors keep the full report (<code>REVIEW_REPORT.md</code>), the notebook audit (<code>NOTEBOOK_AUDIT.md</code>), the v1 manuscript and supervisor memo (<code>v1/</code>), and the simulator with raw results (<code>sim/</code>). To reproduce: <code>python experiments.py 20 100 3</code>, then <code>python aggregate.py</code>.</p>
+</footer>
+
+</div>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs";
+  const dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  mermaid.initialize({ startOnLoad: true, theme: dark ? "dark" : "default" });
+</script>
+</body>
+</html>
