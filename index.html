@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Review and revision of the AINA-2027 paper on LLM-guided GNE seeking for intent-driven resource allocation in private 6G networks.">
+<meta name="description" content="Review and revision of the AINA-2027 paper on LLM-guided GNE seeking for intent-driven resource allocation in private 6G networks (status: v1.5, 12 pages).">
 <title>AINA-2027 Paper Review</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -146,20 +146,21 @@ html { scroll-behavior: smooth; }
 <div class="wrap">
 
 <header class="top">
-  <span class="eyebrow">Pre-submission review · AINA-2027 main track · 2 December 2026</span>
+  <span class="eyebrow">Pre-submission review · AINA-2027 main track · updated 5 December 2026</span>
   <h1>Review and revision plan for the AINA-2027 submission</h1>
-  <p class="paper"><em>LLM-Guided Dynamic Generalized Nash Equilibrium for Intent-Driven Resource Allocation in Private 6G Networks</em>, by O. Ben Mohamed and A. Ben Letaifa (Mediatron Lab, Sup'Com).</p>
+  <p class="paper"><em>LLM-Guided Generalized Nash Equilibrium Seeking for Intent-Driven Resource Allocation in Private 6G Networks</em>, by O. Ben Mohamed and A. Ben Letaifa (Mediatron Lab, Sup'Com).</p>
   <div class="badges">
-    <span class="pill good">v1.4 complete: 14 pages, supervisor feedback addressed</span>
+    <span class="pill good">v1.5 complete: exactly 12 pages, no extra-page fee</span>
     <span class="pill bad">Original Table 4 withdrawn</span>
-    <span class="pill warn">Deadline: 10 Dec 2026 (extended)</span>
+    <span class="pill warn">Deadline: 10 Dec 2026 (submit by 9 Dec)</span>
     <span class="pill good">20-seed results, reproducible</span>
   </div>
-  <p class="muted">This page summarizes the audit of the original manuscript and of its simulation notebook, the fixes made in v1, and the new results. Every number in v1 comes from a new simulator of the corrected model; nothing was invented. Updated 2 December 2026.</p>
+  <p class="muted">This page summarizes the audit of the original manuscript and of its simulation notebook, the fixes made since, and the results. Every number comes from a new simulator of the corrected model; nothing was invented. The first section gives the current state (v1.5, 5 December 2026); the sections after it are kept as the history of the revision, and their numbers may predate the final run.</p>
 </header>
 
 <nav class="index" aria-label="Sections">
   <ul>
+    <li><a href="#v15">v1.5 status</a></li>
     <li><a href="#v14">v1.4 changes</a></li>
     <li><a href="#v1">Results</a></li>
     <li><a href="#audit">Code audit</a></li>
@@ -177,8 +178,58 @@ html { scroll-behavior: smooth; }
   </ul>
 </nav>
 
+<section id="v15">
+  <span class="eyebrow">Version 1.5 · current state · 5 December 2026</span>
+  <h2>Where the paper stands now</h2>
+  <div class="grid4">
+    <div class="tile"><span class="k">Exactly 12 pages</span><p>Including references, in the Springer svproc template, so no extra-page fee. Compiles with no errors and no undefined references.</p></div>
+    <div class="tile"><span class="k">25 verified references</span><p>Each one cited and checked against Crossref or arXiv. 12 of them come from the authors' 79-entry candidate list.</p></div>
+    <div class="tile"><span class="k">Convergence proof corrected</span><p>The dual function is convex, and the price update is projected gradient descent on it. Step bound &alpha; &lt; 2m/N, or explicitly 4&zeta;/N with a reconfiguration cost.</p></div>
+    <div class="tile"><span class="k">Supplement added</span><p>Full proofs, every parameter, exact metric definitions and reproduction commands, in a separate PDF outside the page count.</p></div>
+  </div>
+
+  <h3>What the v1.5 audit found and fixed</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Priority</th><th>Problem</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td><span class="prio p0">P0</span></td><td>The dual function was treated as concave and the price update as gradient ascent.</td><td>Proof rewritten: the dual is convex with an N/m-Lipschitz gradient, and the update is projected gradient descent on it.</td></tr>
+      <tr><td><span class="prio p0">P0</span></td><td>The simulator limits compute to a slice's dedicated cores, but the paper's feasible set did not.</td><td>Core limit added to the model and to Lemma 1.</td></tr>
+      <tr><td><span class="prio p0">P0</span></td><td>"Partial admission" was described as dropping soft targets, while the code lowers them.</td><td>Wording fixed in the paper and in the code comment.</td></tr>
+      <tr><td><span class="prio p0">P0</span></td><td>Tracking bounds from time-varying optimization were cited as if they covered the 3-iteration scheme.</td><td>No bound is claimed; the gap to the exact equilibrium is measured instead.</td></tr>
+      <tr><td><span class="prio p1">P1</span></td><td>The related work made unsupported "lacking" claims.</td><td>Rewritten in five directions (IBN, LLM management, games, optimization, QoS), with a neutral 8-study table built from abstracts and a separate positioning paragraph. The novelty claim is limited to the typed contract between the LLM and the equilibrium layer.</td></tr>
+      <tr><td><span class="prio p1">P1</span></td><td>The table script wrote different QoS columns from those in the paper's Table 2.</td><td>Script fixed; the regenerated table matches the paper.</td></tr>
+      <tr><td><span class="prio p1">P1</span></td><td>Disclosures were missing: the delay model comes from the first, slower latency campaign, the fading is stylised, and QoS uses penalised slacks.</td><td>All three stated in the setup and in the Limitations section.</td></tr>
+      <tr><td><span class="prio p2">P2</span></td><td>The new related work brought the paper to 16 pages.</td><td>The parameter table, algorithm box and proofs moved to the supplement, prose was tightened, and 8 side references were dropped: 12 pages.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Final results in the paper (20 seeds, 600 one-second intervals each, mean &plusmn; 95% CI)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Method</th><th>Capacity exceeded</th><th>QoS missed vs requested</th><th>QoS missed vs enforced (feasible)</th><th>URLLC mean / p99</th><th>eMBB</th><th>Power</th><th>Gap to v-GNE</th></tr></thead>
+    <tbody>
+      <tr><td>Exact v-GNE (oracle)</td><td class="num">0.0%</td><td class="num">6.7 &plusmn; 1.1%</td><td class="num">0.0%</td><td class="num">0.265 / 0.430 ms</td><td class="num">378 Mb/s</td><td class="num">6.59 W</td><td class="num">0</td></tr>
+      <tr><td><strong>Proposed</strong></td><td class="num">0.0%</td><td class="num">6.7 &plusmn; 1.1%</td><td class="num">0.0%</td><td class="num">0.269 / 0.453 ms</td><td class="num">378 Mb/s</td><td class="num">6.58 W</td><td class="num">0.010</td></tr>
+      <tr><td>No projection</td><td class="num">73.4 &plusmn; 1.5%</td><td class="num">5.9 &plusmn; 1.0%</td><td class="num">0.0%</td><td class="num">0.262 / 0.334 ms</td><td class="num">379 Mb/s</td><td class="num">6.56 W</td><td class="num">0.015</td></tr>
+      <tr><td>Static GNE</td><td class="num">0.0%</td><td class="num">25.0%</td><td class="num">18.9 &plusmn; 1.1%</td><td class="num">0.262 / 0.283 ms</td><td class="num">323 Mb/s</td><td class="num">7.22 W</td><td class="num">0.276</td></tr>
+      <tr><td>Rule + heuristic</td><td class="num">0.0%</td><td class="num">22.6 &plusmn; 2.0%</td><td class="num">18.8 &plusmn; 2.1%</td><td class="num">0.461 / 0.649 ms</td><td class="num">654 Mb/s</td><td class="num">11.98 W</td><td class="num">0.590</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li><strong>Feasibility:</strong> the proposed method never exceeded a capacity. Against the enforced thresholds, it missed QoS only in the 0.9% of intervals where no feasible allocation existed.</li>
+    <li><strong>LLM latency dominates:</strong> a new intent takes a median 28 intervals to compile. In those intervals the requested intent is missed 37% of the time, against 1.1% afterwards. Once the new parameters are active, the allocation is within 0.05 of the new equilibrium after 2.5 intervals.</li>
+    <li><strong>Validator:</strong> with a hard 0.25 ms URLLC bound and soft eMBB targets of 500–1000 Mb/s, the hard bound was never violated. The validator used 10.3–10.9 W, against 15.7–24.9 W without it. The cost: the lowest-priority soft target (mMTC) is relaxed first, and missed its target in 20–22% of intervals at 600–700 Mb/s.</li>
+    <li><strong>LLM extraction:</strong> 21 intents, two models. JSON output was always valid and numbers were always exact. Hard/soft labels were correct 100% of the time (DeepSeek) and 85% (Gemini); median latency was 29.6 s and 2.8 s.</li>
+    <li><strong>Scalability:</strong> from 3 to 24 tenants, each agent's best response stays at 10–33 ms. The centralized projection grows to 2.5 s and is the bottleneck.</li>
+  </ul>
+
+  <div class="callout info">
+    <strong>Honest notes on v1.5</strong>
+    <p>No simulation was re-run for v1.5; the results come from the v1.4 run. Tables and figures were checked through compile warnings and extracted text, not by eye. The paper cites 25 references, below the 35–45 once aimed for, because the 12-page limit leaves no spare line. Of the authors' 79 reference candidates, 5 could not be found and 3 are not indexed; none of them is cited.</p>
+  </div>
+</section>
+
 <section id="v14">
-  <span class="eyebrow">Version 1.4 · supervisor feedback</span>
+  <span class="eyebrow">Version 1.4 · supervisor feedback · history</span>
   <h2>What v1.4 adds</h2>
   <div class="tbl"><table>
     <thead><tr><th>Feedback</th><th>Action</th><th>Evidence</th></tr></thead>
@@ -193,8 +244,8 @@ html { scroll-behavior: smooth; }
 </section>
 
 <section id="v1">
-  <span class="eyebrow">Version 1.1 · real results</span>
-  <h2>v1.1 results at a glance</h2>
+  <span class="eyebrow">Version 1.1 · history (final numbers are in the v1.5 section)</span>
+  <h2>v1.1 results (history)</h2>
   <p>v1.1 is evaluated with a new simulator of the corrected model and algorithm. Slice shares are reconfigured every 1 s, four intents arrive every 150 s, and each new intent takes effect only after an LLM compilation delay drawn from the latency measured on the real LLM. The setup uses 3GPP indoor-factory channels and 20 independent seeds.</p>
   <div class="grid4">
     <div class="tile"><span class="k">0% capacity violations</span><p>The proposed method never exceeded bandwidth, power or compute in any interval of any seed.</p></div>
@@ -521,11 +572,11 @@ flowchart LR
     <thead><tr><th>Item</th><th>Official rule</th><th>Status of the revision</th></tr></thead>
     <tbody>
       <tr><td>Conference</td><td>41st AINA, 24–26 March 2027, Polytechnic University of Tirana, Albania</td><td>–</td></tr>
-      <tr><td>Deadlines</td><td>Submission 10 Dec 2026 (extended); notification 10 Jan 2027; registration and final paper 25 Jan 2027</td><td><span class="pill warn">8 days left</span></td></tr>
-      <tr><td>Length</td><td>At most 12 pages including figures, tables and references; up to 2 extra pages with a fee</td><td><span class="pill good">12 pages (compiled)</span></td></tr>
+      <tr><td>Deadlines</td><td>Submission 10 Dec 2026 (extended); notification 10 Jan 2027; registration and final paper 25 Jan 2027</td><td><span class="pill warn">5 days left (submit by 9 Dec)</span></td></tr>
+      <tr><td>Length</td><td>At most 12 pages including figures, tables and references; up to 2 extra pages with a fee</td><td><span class="pill good">Exactly 12 pages (v1.5), no fee</span></td></tr>
       <tr><td>Template</td><td>Lecture Notes Style of Springer Proceedings (kit contains <code>svproc.cls</code>)</td><td><span class="pill good">Used</span></td></tr>
       <tr><td>Proceedings</td><td>Springer, Lecture Notes on Data Engineering and Communications Technologies (LNDECT)</td><td>–</td></tr>
-      <tr><td>Abstract</td><td>Template asks for 70–150 words and <code>\keywords</code></td><td><span class="pill good">About 144 words</span></td></tr>
+      <tr><td>Abstract</td><td>Template asks for 70–150 words and <code>\keywords</code></td><td><span class="pill good">About 141 words</span></td></tr>
       <tr><td>Submission</td><td>PDF via EDAS (AINA-2027 entry N35435)</td><td>–</td></tr>
       <tr><td>Anonymity</td><td>No double-blind rule found; calls ask for full author contact details, so review appears single-blind</td><td>Authors listed; confirm on EDAS</td></tr>
       <tr><td>Registration</td><td>At least one author must register, attend and present; one registration per paper</td><td>After acceptance</td></tr>
@@ -568,7 +619,7 @@ flowchart LR
       </ul>
     </div>
   </div>
-  <p class="muted">* Projected outcome for v1, now that the protocol has been run and the claims were reduced to what the results support. A reviewer may still ask for a second LLM and a faster (compiled) implementation. Likely decision on the original manuscript: Reject.</p>
+  <p class="muted">* Projected outcome for v1, now that the protocol has been run and the claims were reduced to what the results support. A reviewer may still ask for a faster (compiled) implementation. Since then, v1.5 has added a second LLM, full proofs in a supplement and a corrected convergence proof. Likely decision on the original manuscript: Reject.</p>
 </section>
 
 <section id="plan">
@@ -578,27 +629,25 @@ flowchart LR
     <thead><tr><th>Step</th><th>Status</th></tr></thead>
     <tbody>
       <tr><td>Corrected model, theory, simulator, oracle and price scheme</td><td><span class="pill good">Done</span></td></tr>
-      <tr><td>20-seed experiments, tables and figure</td><td><span class="pill good">Done</span></td></tr>
-      <tr><td>LLM compile delay modelled; scalability study (N = 3–24)</td><td><span class="pill good">Done (v1.1)</span></td></tr>
-      <tr><td>LLM extraction test (one model)</td><td><span class="pill good">Done</span></td></tr>
-      <tr><td>Second LLM (Gemini 2.5 Flash)</td><td><span class="pill good">Done</span></td></tr>
-      <tr><td>Extend the 18-intent corpus with author-written labels</td><td><span class="pill warn">Recommended</span></td></tr>
-      <tr><td>Supervisor decisions: drop MARL, 4 W power, release the code</td><td><span class="pill warn">Pending</span></td></tr>
+      <tr><td>20-seed experiments, LLM compile delay, scalability, validator and reconfiguration studies</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td>LLM extraction study: two models, 21 intents</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td>Related work rewritten; references verified (25)</td><td><span class="pill good">Done (v1.5)</span></td></tr>
+      <tr><td>Convergence proof corrected; supplement with proofs and metric definitions</td><td><span class="pill good">Done (v1.5)</span></td></tr>
+      <tr><td>Exactly 12 pages, no extra-page fee</td><td><span class="pill good">Done (v1.5)</span></td></tr>
+      <tr><td>Authors read the final PDF once and confirm the e-mail addresses</td><td><span class="pill warn">Pending</span></td></tr>
       <tr><td>Submit the PDF on EDAS (AINA-2027 entry N35435)</td><td><span class="pill warn">Pending</span></td></tr>
     </tbody>
   </table></div>
 </section>
 
 <section id="questions">
-  <span class="eyebrow">For the supervisor</span>
+  <span class="eyebrow">For the authors</span>
   <h2>Decisions still open</h2>
-  <p>The notebook audit answered most of the original questions: no LLM, no MARL, a single seed, and hand-set parameters. These decisions remain:</p>
   <ol>
-    <li>Accept moving MARL to future work, since it was never implemented.</li>
-    <li>Accept 4 W instead of 40 W for the transmit-power budget.</li>
+    <li>Keep, shorten or remove the AI-use acknowledgement, after checking AINA's current policy.</li>
+    <li>Upload the supplement with the paper (if EDAS allows it), or host it with the code.</li>
     <li>Release the simulator code with the paper (recommended for reproducibility).</li>
-    <li>Add an AI-use acknowledgement sentence to the paper.</li>
-    <li>Submit by 10 December, or target a later venue.</li>
+    <li>Optional: rerun the latency campaign with the faster model, so the compile-delay model matches the later 29.6 s figure. The conclusion should not change.</li>
   </ol>
 </section>
 
@@ -609,32 +658,34 @@ flowchart LR
     <thead><tr><th>#</th><th>Item</th><th>Status</th></tr></thead>
     <tbody>
       <tr><td class="num">1</td><td>Springer svproc template and class files</td><td><span class="pill good">Done</span></td></tr>
-      <tr><td class="num">2</td><td>Compiles; at most 12 pages including references</td><td><span class="pill good">Done: 12 pages with results space reserved</span></td></tr>
+      <tr><td class="num">2</td><td>Compiles; at most 12 pages including references</td><td><span class="pill good">Done: exactly 12 pages</span></td></tr>
       <tr><td class="num">3</td><td>Abstract 70–150 words, keywords</td><td><span class="pill good">Done</span></td></tr>
       <tr><td class="num">4</td><td>Dimensionally consistent model</td><td><span class="pill good">Done</span></td></tr>
       <tr><td class="num">5</td><td>Existence, uniqueness and convergence correctly stated and cited</td><td><span class="pill good">Done</span></td></tr>
       <tr><td class="num">6</td><td>No unsupported convergence claim for MARL</td><td><span class="pill good">Done</span></td></tr>
       <tr><td class="num">7</td><td>Compiler, validator and coordinator interfaces specified</td><td><span class="pill good">Done</span></td></tr>
-      <tr><td class="num">8</td><td>Reproducible Algorithm 1</td><td><span class="pill good">Done</span></td></tr>
-      <tr><td class="num">9</td><td>All simulation parameters reported</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td class="num">8</td><td>Reproducible algorithm (Sect. 5.3; step by step in the supplement)</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td class="num">9</td><td>All simulation parameters reported (key ones in the paper, all in the supplement)</td><td><span class="pill good">Done</span></td></tr>
       <tr><td class="num">10</td><td>20 seeds with 95% confidence intervals</td><td><span class="pill good">Done</span></td></tr>
       <tr><td class="num">11</td><td>Exact optimum (oracle) and equilibrium gap</td><td><span class="pill good">Done</span></td></tr>
       <tr><td class="num">12</td><td>Baselines defined and implemented honestly</td><td><span class="pill good">Done</span></td></tr>
       <tr><td class="num">13</td><td>Capacity and QoS violations separated and explained</td><td><span class="pill good">Done</span></td></tr>
-      <tr><td class="num">14</td><td>LLM extraction study</td><td><span class="pill warn">One model; second recommended</span></td></tr>
+      <tr><td class="num">14</td><td>LLM extraction study</td><td><span class="pill good">Done: two models, 21 intents</span></td></tr>
       <tr><td class="num">15</td><td>99th-percentile latency, adaptation time, runtimes</td><td><span class="pill good">Done</span></td></tr>
       <tr><td class="num">16</td><td>Figure generated from 20-seed data</td><td><span class="pill good">Done</span></td></tr>
-      <tr><td class="num">17</td><td>References cited, verified, Springer format</td><td><span class="pill good">Done (24)</span></td></tr>
+      <tr><td class="num">17</td><td>References cited, verified, Springer format</td><td><span class="pill good">Done (25)</span></td></tr>
       <tr><td class="num">18</td><td>No TBD left in the PDF</td><td><span class="pill good">Done</span></td></tr>
       <tr><td class="num">19</td><td>LLM model and version disclosed</td><td><span class="pill good">Done</span></td></tr>
-      <tr><td class="num">20</td><td>Revoke the TokenRouter and Gemini API keys shared in chat</td><td><span class="pill bad">To do</span></td></tr>
+      <tr><td class="num">20</td><td>Full proofs and exact metric definitions (supplement)</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td class="num">21</td><td>Authors read the final PDF by eye; confirm e-mail addresses</td><td><span class="pill warn">To do</span></td></tr>
+      <tr><td class="num">22</td><td>Revoke the TokenRouter and Gemini API keys shared in chat</td><td><span class="pill bad">To do</span></td></tr>
     </tbody>
   </table></div>
 </section>
 
 <footer class="foot">
   <p>Sources: the AINA-2027 official site (voyager.ce.fit.ac.jp/conf/aina/2027) and its author template kit; the Crossref API for every DOI and title check; the M2EC-2027 workshop call (nntb.no) for cross-checking the template rule.</p>
-  <p>The authors keep the full report (<code>REVIEW_REPORT.md</code>), the notebook audit (<code>NOTEBOOK_AUDIT.md</code>), the v1 manuscript and supervisor memo (<code>v1/</code>), and the simulator with raw results (<code>sim/</code>). To reproduce: <code>python experiments.py 20 100 3</code>, then <code>python aggregate.py</code>.</p>
+  <p>The authors keep the v1.5 manuscript, supplement and supervisor memo, the audit report (<code>AUDIT_REPORT_v1.5.md</code>, with the full 79-entry reference check), the submission checklist, the original review (<code>REVIEW_REPORT.md</code>), the notebook audit (<code>NOTEBOOK_AUDIT.md</code>), and the simulator with raw results (<code>sim/</code>). To reproduce the main table: <code>RESULTS_DIR=results_v14 python experiments.py 20 150 3</code>, then <code>RESULTS_DIR=results_v14 python aggregate.py</code>.</p>
 </footer>
 
 </div>
