@@ -134,6 +134,21 @@ pre.mermaid { background: var(--surface); border: 1px solid var(--line); border-
 @media (max-width: 520px) { .slotrow { grid-template-columns: 1fr; gap: 4px; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 html { scroll-behavior: smooth; }
+
+/* project explainer */
+.steps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; max-width: none; counter-reset: st; }
+.steps li { counter-increment: st; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.steps li::before { content: counter(st); font-family: var(--f-mono); font-size: 0.78rem; color: var(--accent); }
+.steps li strong { font-family: var(--f-display); }
+.steps li span { font-size: 0.9rem; color: var(--muted); }
+.steps li.slow { border-top: 3px solid var(--warn); }
+.steps li.fast { border-top: 3px solid var(--accent); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.85rem; color: var(--muted); }
+.legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; }
+.timeline { display: grid; gap: 10px; }
+.timeline .ev { display: grid; grid-template-columns: minmax(90px, 120px) 1fr; gap: 12px; align-items: start; }
+.timeline .ev .v { font-family: var(--f-mono); font-size: 0.85rem; color: var(--accent); }
+@media (max-width: 520px) { .timeline .ev { grid-template-columns: 1fr; gap: 2px; } }
 </style>
 <style>
   body { margin: 0; }
@@ -146,21 +161,24 @@ html { scroll-behavior: smooth; }
 <div class="wrap">
 
 <header class="top">
-  <span class="eyebrow">Pre-submission review · AINA-2027 main track · updated 5 December 2026</span>
+  <span class="eyebrow">Pre-submission review · AINA-2027 main track · updated 6 December 2026</span>
   <h1>Review and revision plan for the AINA-2027 submission</h1>
   <p class="paper"><em>LLM-Guided Generalized Nash Equilibrium Seeking for Intent-Driven Resource Allocation in Private 6G Networks</em>, by O. Ben Mohamed and A. Ben Letaifa (Mediatron Lab, Sup'Com).</p>
   <div class="badges">
-    <span class="pill good">v1.5 complete: exactly 12 pages, no extra-page fee</span>
+    <span class="pill warn">v1.6 in progress: supervisor comments of 6 Dec</span>
+    <span class="pill good">12 pages, no extra-page fee</span>
     <span class="pill bad">Original Table 4 withdrawn</span>
     <span class="pill warn">Deadline: 10 Dec 2026 (submit by 9 Dec)</span>
     <span class="pill good">20-seed results, reproducible</span>
   </div>
-  <p class="muted">This page summarizes the audit of the original manuscript and of its simulation notebook, the fixes made since, and the results. Every number comes from a new simulator of the corrected model; nothing was invented. The first section gives the current state (v1.5, 5 December 2026); the sections after it are kept as the history of the revision, and their numbers may predate the final run.</p>
+  <p class="muted">This page summarizes the audit of the original manuscript and of its simulation notebook, the fixes made since, and the results. Every number comes from a new simulator of the corrected model; nothing was invented. Start with <a href="#summary">the project in plain words</a>, then <a href="#v16">the v1.6 status</a>. The sections after them are the history of the revision, and their numbers may predate the final run.</p>
 </header>
 
 <nav class="index" aria-label="Sections">
   <ul>
-    <li><a href="#v15">v1.5 status</a></li>
+    <li><a href="#summary">Project summary</a></li>
+    <li><a href="#v16">v1.6 status</a></li>
+    <li><a href="#v15">v1.5</a></li>
     <li><a href="#v14">v1.4 changes</a></li>
     <li><a href="#v1">Results</a></li>
     <li><a href="#audit">Code audit</a></li>
@@ -178,9 +196,98 @@ html { scroll-behavior: smooth; }
   </ul>
 </nav>
 
+<section id="summary">
+  <span class="eyebrow">Start here · the project in plain words</span>
+  <h2>What the paper does</h2>
+  <p><strong>The setting.</strong> A factory runs its own private 6G network. Three services share one radio channel (bandwidth), one transmit-power budget and one edge computer. Each service is a separate "slice" of the network, and each needs something different:</p>
+  <ul>
+    <li><strong>URLLC</strong>: robot control, which needs very low delay (well under a millisecond).</li>
+    <li><strong>eMBB</strong>: video inspection, which needs high throughput (hundreds of Mb/s).</li>
+    <li><strong>mMTC</strong>: telemetry from many sensors, with small, frequent messages.</li>
+  </ul>
+  <p><strong>The wish.</strong> The operator wants to steer the network by writing a sentence (an <em>intent</em>), for example <em>"prioritize ultra-low latency for the assembly robots, keep edge power moderate, and keep the inspection uplink above 200 Mbps"</em>, instead of setting dozens of parameters by hand.</p>
+  <p><strong>Why this is hard.</strong> A large language model (LLM) understands the sentence, but the numbers it produces carry no guarantee: they can exceed what the cell can deliver, change from one call to the next, or take half a minute to arrive. An optimizer respects every capacity limit, but needs exact numbers as input. The paper connects the two so that each does only what it is good at.</p>
+
+  <h3>How it works</h3>
+  <div class="legend"><span><i style="background:var(--warn)"></i>slow loop: once per intent (seconds)</span><span><i style="background:var(--accent)"></i>fast loop: every 1-second interval</span></div>
+  <ol class="steps">
+    <li class="slow"><strong>Operator</strong><span>writes an intent in plain language.</span></li>
+    <li class="slow"><strong>LLM extraction</strong><span>turns it into a <em>typed intent</em> with three kinds of content: preferences ("prioritize latency"), soft targets ("should reach 700 Mb/s") and hard requirements ("must stay below 0.5 ms").</span></li>
+    <li class="slow"><strong>Fixed mapping</strong><span>converts the typed intent into numbers by documented rules: utility weights and thresholds. The LLM never outputs an allocation.</span></li>
+    <li class="slow"><strong>Validator</strong><span>checks that the thresholds fit within the shared capacities. If they don't, it relaxes the soft targets, never the hard ones, or rejects the intent.</span></li>
+    <li class="fast"><strong>Slice agents</strong><span>each pick their best bandwidth, power and compute for the current prices, using only their own model.</span></li>
+    <li class="fast"><strong>Coordinator</strong><span>raises the price of any over-demanded resource, repeats this a few times, then projects the result onto the feasible set, so capacity is never exceeded.</span></li>
+  </ol>
+
+  <div class="grid4">
+    <div class="tile"><span class="k">Game and equilibrium</span><p>Each slice maximizes its own utility, but all slices share the capacity limits. This kind of game has a <em>generalized Nash equilibrium</em> (GNE). The paper uses the <em>variational</em> GNE, the one in which every slice pays the same price for each resource.</p></div>
+    <div class="tile"><span class="k">Prices</span><p>Prices work like a market: if the slices together ask for more bandwidth than exists, its price goes up until demand fits. This needs only three numbers to be broadcast, one per resource.</p></div>
+    <div class="tile"><span class="k">Projection</span><p>A safety net run by the coordinator. After a few price rounds the requests may still overshoot slightly, so the coordinator moves them to the nearest feasible allocation. It is the only centralized step.</p></div>
+    <div class="tile"><span class="k">Proved</span><p>The equilibrium exists and is unique, and on a fixed interval the price updates converge to it when the step size is small enough. With a reconfiguration cost, that step-size bound is explicit.</p></div>
+  </div>
+
+  <h3>What the experiments show</h3>
+  <p class="muted">A simulated 3GPP indoor-factory cell, four intents arriving every 150 s, 20 random seeds, and LLM delays measured on real models.</p>
+  <ul>
+    <li><strong>Safe:</strong> capacity was never exceeded. QoS was missed only when no feasible allocation existed (0.9% of intervals) or while a new intent was still being compiled.</li>
+    <li><strong>Close to optimal:</strong> total utility within 1.5% of a centralized optimizer that knows everything.</li>
+    <li><strong>The projection is needed:</strong> without it, 73% of intervals exceeded a capacity.</li>
+    <li><strong>The LLM is the slow part:</strong> compiling an intent takes about 28 s with the slower model, and that delay dominates the time to comply. Once the new parameters are active, the allocation settles in about 2.5 one-second intervals. A faster model (about 3 s) would shorten the wait.</li>
+    <li><strong>The validator protects hard requirements:</strong> a hard latency bound was never violated, and power stayed around 10 W instead of 16–25 W. The cost is that the lowest-priority soft target is relaxed first.</li>
+    <li><strong>The LLM reads numbers reliably:</strong> across 21 test intents and two models, all explicit numbers were extracted exactly. Priorities and the hard/soft label are less reliable (85–100%).</li>
+  </ul>
+
+  <h3>What it does not do</h3>
+  <p>One cell and three slice types; average delay only (no reliability or tail latency); a simulation, not a testbed; simple baselines. The projection is centralized, and its cost grows quickly with the number of slices.</p>
+
+  <h3>How the revision got here</h3>
+  <div class="timeline">
+    <div class="ev"><span class="v">Original draft</span><span>Its results came from a notebook that did not implement the method (no LLM, no game, no learning). They were withdrawn.</span></div>
+    <div class="ev"><span class="v">v1 – v1.1</span><span>Model and theory corrected; a new simulator built; 20-seed results; LLM delay and scalability added.</span></div>
+    <div class="ev"><span class="v">v1.4</span><span>Supervisor feedback: typed intents (soft vs hard), reconfiguration cost, M/M/1 assumptions justified, second LLM.</span></div>
+    <div class="ev"><span class="v">v1.5</span><span>Full audit: convergence proof corrected, related work rewritten, 25 verified references, supplement added, cut to exactly 12 pages.</span></div>
+    <div class="ev"><span class="v">v1.6 (now)</span><span>Supervisor comments of 6 December: units in the equations, complete strong-concavity proof, role of the projection, urgent intents, 10-seed scalability, and an end-to-end run with real LLM extractions.</span></div>
+  </div>
+</section>
+
+<section id="v16">
+  <span class="eyebrow">Version 1.6 · in progress · 6 December 2026</span>
+  <h2>Supervisor comments and what changed</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Comment</th><th>Change</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>Units in equations (1)–(3)</td><td>Bandwidth, power and compute capacities now appear explicitly, with units. The simulator already used them, so no result changes.</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td>Strict vs strong concavity, uniqueness</td><td>Proposition 2 now separates the two: the Hessian is negative definite at every point, which gives a uniform modulus on the compact feasible set. Proposition 3 uses that same modulus. The full proof is in the supplement.</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td>Role and cost of the centralized projection</td><td>The coordinator runs it. Slices share their constraints but keep their preferences private. Each solver step costs O(N³). The abstract now says "centralized projection".</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td>Urgent intents during compilation</td><td>Holding the old configuration suits ordinary intents. A fast path with pre-validated profiles is proposed for critical ones, but not evaluated.</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td>Scalability with only 3 seeds</td><td>Rerun with 10 seeds; still labelled preliminary.</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td>LLM protocol and counts</td><td>21 intents × 3 calls × 2 models; the 60 targets are 20 targets × 3 calls. Every rate is defined.</td><td><span class="pill good">Done</span></td></tr>
+      <tr><td>End-to-end with LLM-extracted intents</td><td>Gemini 2.5 Flash extracted the four scenario intents three times each, in about 1 s per call. Every threshold, target and hard/soft label matched gold; only the priority levels differed. A network run comparing gold and extracted intents is in progress.</td><td><span class="pill warn">Running</span></td></tr>
+      <tr><td>Limits of check V3, final reference check</td><td>Limits of V3 stated. All 25 references re-checked: 24 DOIs resolve on Crossref, plus one arXiv preprint.</td><td><span class="pill good">Done</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Scalability, 10 seeds (timed one run at a time)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Slices N</th><th>Cold-start iterations</th><th>Best response per agent</th><th>Projection</th><th>Centralized optimum</th></tr></thead>
+    <tbody>
+      <tr><td class="num">3</td><td class="num">16</td><td class="num">27 ms</td><td class="num">79 ms</td><td class="num">88 ms</td></tr>
+      <tr><td class="num">6</td><td class="num">29</td><td class="num">12 ms</td><td class="num">76 ms</td><td class="num">81 ms</td></tr>
+      <tr><td class="num">12</td><td class="num">53</td><td class="num">6 ms</td><td class="num">75 ms</td><td class="num">89 ms</td></tr>
+      <tr><td class="num">24</td><td class="num">92</td><td class="num">4 ms</td><td class="num">460 ms</td><td class="num">1.4 s</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">No capacity was exceeded, and the per-slice gap to the equilibrium averaged 0.006. With six runs sharing the CPU, the projection at N = 24 took 8.3 s, so only how the times grow with N is meaningful.</p>
+
+  <div class="callout info">
+    <strong>Still to do for v1.6</strong>
+    <p>Add the end-to-end result to the paper, finish the supervisor response, and publish the PDFs. The authors must also check the 21 LLM test labels before submission. Deadline: 10 December 2026.</p>
+  </div>
+</section>
+
 <section id="v15">
-  <span class="eyebrow">Version 1.5 · current state · 5 December 2026</span>
-  <h2>Where the paper stands now</h2>
+  <span class="eyebrow">Version 1.5 · 5 December 2026 · history</span>
+  <h2>Where the paper stood at v1.5</h2>
   <div class="grid4">
     <div class="tile"><span class="k">Exactly 12 pages</span><p>Including references, in the Springer svproc template, so no extra-page fee. Compiles with no errors and no undefined references.</p></div>
     <div class="tile"><span class="k">25 verified references</span><p>Each one cited and checked against Crossref or arXiv. 12 of them come from the authors' 79-entry candidate list.</p></div>
@@ -572,7 +679,7 @@ flowchart LR
     <thead><tr><th>Item</th><th>Official rule</th><th>Status of the revision</th></tr></thead>
     <tbody>
       <tr><td>Conference</td><td>41st AINA, 24–26 March 2027, Polytechnic University of Tirana, Albania</td><td>–</td></tr>
-      <tr><td>Deadlines</td><td>Submission 10 Dec 2026 (extended); notification 10 Jan 2027; registration and final paper 25 Jan 2027</td><td><span class="pill warn">5 days left (submit by 9 Dec)</span></td></tr>
+      <tr><td>Deadlines</td><td>Submission 10 Dec 2026 (extended); notification 10 Jan 2027; registration and final paper 25 Jan 2027</td><td><span class="pill warn">4 days left (submit by 9 Dec)</span></td></tr>
       <tr><td>Length</td><td>At most 12 pages including figures, tables and references; up to 2 extra pages with a fee</td><td><span class="pill good">Exactly 12 pages (v1.5), no fee</span></td></tr>
       <tr><td>Template</td><td>Lecture Notes Style of Springer Proceedings (kit contains <code>svproc.cls</code>)</td><td><span class="pill good">Used</span></td></tr>
       <tr><td>Proceedings</td><td>Springer, Lecture Notes on Data Engineering and Communications Technologies (LNDECT)</td><td>–</td></tr>
